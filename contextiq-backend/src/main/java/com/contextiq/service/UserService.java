@@ -37,4 +37,10 @@ public class UserService {
 
         return UserResponse.from(userRepo.save(user));
     }
+
+    public UserResponse getByEmail(String email) {
+        return userRepo.findByEmail(email)
+                .map(UserResponse::from)
+                .orElseThrow(() -> new IllegalStateException("User not found"));
+    }
 }
