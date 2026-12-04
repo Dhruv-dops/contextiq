@@ -1,28 +1,23 @@
-import { useEffect, useState } from "react";
-import axiosInstance from "./api/axiosInstance";
+import { Routes, Route, Navigate } from "react-router-dom";
+import ProtectedRoute from "./components/ProtectedRoute";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import HomePage from "./pages/HomePage";
 
-function App() {
-  const [status, setStatus] = useState("Checking...");
-
-  useEffect(() => {
-    axiosInstance
-      .get("/health")
-      .then((res) => setStatus(res.data.status))
-      .catch(() => setStatus("DOWN"));
-  }, []);
-
+export default function App() {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-      <h1 className="text-4xl font-bold text-blue-600">ContextIQ</h1>
-      <p
-        className={`text-lg font-semibold ${
-          status === "UP" ? "text-green-600" : "text-red-600"
-        }`}
-      >
-        Backend: {status}
-      </p>
-    </div>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
-
-export default App;
