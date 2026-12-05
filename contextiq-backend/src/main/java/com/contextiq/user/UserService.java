@@ -1,11 +1,7 @@
-package com.contextiq.service;
+package com.contextiq.user;
 
-import com.contextiq.dto.RegisterRequest;
-import com.contextiq.dto.UserResponse;
-import com.contextiq.entity.UserEntity;
-import com.contextiq.repository.UserRepo;
-import com.contextiq.user.EmailAlreadyExistException;
-import com.contextiq.user.Role;
+import com.contextiq.user.dto.RegisterRequest;
+import com.contextiq.user.dto.UserResponse;
 import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

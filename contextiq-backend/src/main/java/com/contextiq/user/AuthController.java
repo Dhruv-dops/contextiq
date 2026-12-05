@@ -1,9 +1,8 @@
-package com.contextiq.controller;
+package com.contextiq.user;
 
-import com.contextiq.dto.LoginRequest;
-import com.contextiq.dto.RegisterRequest;
-import com.contextiq.dto.UserResponse;
-import com.contextiq.service.UserService;
+import com.contextiq.user.dto.LoginRequest;
+import com.contextiq.user.dto.RegisterRequest;
+import com.contextiq.user.dto.UserResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;

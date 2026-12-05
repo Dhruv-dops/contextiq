@@ -1,6 +1,5 @@
-package com.contextiq.entity;
+package com.contextiq.user;
 
-import com.contextiq.user.Role;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

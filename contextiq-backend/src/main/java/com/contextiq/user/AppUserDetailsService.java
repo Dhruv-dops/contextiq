@@ -1,7 +1,5 @@
-package com.contextiq.service;
+package com.contextiq.user;
 
-import com.contextiq.entity.UserEntity;
-import com.contextiq.repository.UserRepo;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

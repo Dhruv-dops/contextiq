@@ -1,4 +1,4 @@
-package com.contextiq.dto;
+package com.contextiq.user.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

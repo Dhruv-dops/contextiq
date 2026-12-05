@@ -1,5 +1,5 @@
-package com.contextiq.dto;
-import com.contextiq.entity.UserEntity;
+package com.contextiq.user.dto;
+import com.contextiq.user.UserEntity;
 import com.contextiq.user.Role;
 
 public record UserResponse(Long id, String fullName, String email, Role role) {

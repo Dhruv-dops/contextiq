@@ -1,6 +1,5 @@
-package com.contextiq.repository;
+package com.contextiq.user;
 
-import com.contextiq.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
