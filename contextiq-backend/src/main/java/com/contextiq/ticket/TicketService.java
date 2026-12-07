@@ -4,6 +4,7 @@ import com.contextiq.ticket.dto.CreateTicketRequest;
 import com.contextiq.ticket.dto.TicketResponse;
 import com.contextiq.user.UserEntity;
 import com.contextiq.user.UserRepo;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +14,12 @@ import java.util.List;
 public class TicketService {
 
     private final TicketRepository ticketRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final UserRepo userRepo;
 
-    public TicketService(TicketRepository ticketRepository, UserRepo userRepo) {
+    public TicketService(TicketRepository ticketRepository, ApplicationEventPublisher eventPublisher, UserRepo userRepo) {
         this.ticketRepository = ticketRepository;
+        this.eventPublisher = eventPublisher;
         this.userRepo = userRepo;
     }
 
@@ -31,7 +34,10 @@ public class TicketService {
         ticket.setPriority(TicketPriority.MEDIUM);
         ticket.setCustomer(customer);
 
-        return TicketResponse.from(ticketRepository.save(ticket));
+        TicketEntity saved = ticketRepository.save(ticket);
+        eventPublisher.publishEvent(new com.contextiq.ai.TicketCreatedEvent(saved.getId()));
+
+        return TicketResponse.from(saved);
     }
 
     @Transactional(readOnly = true)

@@ -6,10 +6,12 @@ import {
   addAgentReply,
   assignToMe,
   updateStatus,
+  analyzeTicket,
 } from "../api/agentApi";
 import AppShell from "../components/AppShell";
 import StatusBadge from "../components/StatusBadge";
 import PriorityBadge from "../components/PriorityBadge";
+import AiAnalysisCard from "../components/AiAnalysisCard";
 
 export default function AgentTicketPage() {
   const { id } = useParams();
@@ -17,6 +19,8 @@ export default function AgentTicketPage() {
   const [replies, setReplies] = useState([]);
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
+  const [analyzing, setAnalyzing] = useState(false);
+  const [aiError, setAiError] = useState("");
 
   async function load() {
     try {
@@ -30,6 +34,19 @@ export default function AgentTicketPage() {
   useEffect(() => {
     load();
   }, [id]);
+
+  async function handleAnalyze() {
+    setAiError("");
+    setAnalyzing(true);
+    try {
+      await analyzeTicket(id);
+      await load();
+    } catch {
+      setAiError("AI is busy right now. Please try again.");
+    } finally {
+      setAnalyzing(false);
+    }
+  }
 
   async function handleAssign() {
     setError("");
@@ -173,51 +190,60 @@ export default function AgentTicketPage() {
           </div>
         </div>
 
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 font-[Bricolage_Grotesque] text-lg font-semibold text-ink">
-            Ticket details
-          </h2>
-          <dl className="space-y-4 text-sm">
-            <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Status</dt>
-              <dd><StatusBadge status={ticket.status} /></dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-slate-500">Priority</dt>
-              <dd><PriorityBadge priority={ticket.priority} /></dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-slate-500">Customer</dt>
-              <dd className="truncate font-medium text-ink">{customer || "-"}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-slate-500">Assigned</dt>
-              <dd className="truncate font-medium text-ink">{agent || "Nobody"}</dd>
-            </div>
-          </dl>
+        <div className="h-fit space-y-6">
+          <AiAnalysisCard
+            ticket={ticket}
+            onAnalyze={handleAnalyze}
+            analyzing={analyzing}
+            error={aiError}
+          />
 
-          <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
-            {!agent && (
-              <button
-                onClick={handleAssign}
-                className="w-full rounded-xl bg-brand py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
+          <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="mb-4 font-[Bricolage_Grotesque] text-lg font-semibold text-ink">
+              Ticket details
+            </h2>
+            <dl className="space-y-4 text-sm">
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">Status</dt>
+                <dd><StatusBadge status={ticket.status} /></dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">Priority</dt>
+                <dd><PriorityBadge priority={ticket.priority} /></dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">Customer</dt>
+                <dd className="truncate font-medium text-ink">{customer || "-"}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">Assigned</dt>
+                <dd className="truncate font-medium text-ink">{agent || "Nobody"}</dd>
+              </div>
+            </dl>
+
+            <div className="mt-6 space-y-3 border-t border-slate-100 pt-5">
+              {!agent && (
+                <button
+                  onClick={handleAssign}
+                  className="w-full rounded-xl bg-brand py-2.5 text-sm font-medium text-white hover:bg-brand-dark"
+                >
+                  Assign to me
+                </button>
+              )}
+              <label className="block text-xs text-slate-500">Change status</label>
+              <select
+                value={ticket.status}
+                onChange={handleStatus}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
               >
-                Assign to me
-              </button>
-            )}
-            <label className="block text-xs text-slate-500">Change status</label>
-            <select
-              value={ticket.status}
-              onChange={handleStatus}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
-            >
-              <option value="OPEN">Open</option>
-              <option value="IN_PROGRESS">In progress</option>
-              <option value="RESOLVED">Resolved</option>
-              <option value="CLOSED">Closed</option>
-            </select>
-          </div>
-        </aside>
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+              </select>
+            </div>
+          </aside>
+        </div>
       </div>
     </AppShell>
   );

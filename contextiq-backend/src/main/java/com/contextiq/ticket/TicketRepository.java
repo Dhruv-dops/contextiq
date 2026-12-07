@@ -14,6 +14,8 @@ public interface TicketRepository extends JpaRepository<TicketEntity,Long> , Jpa
 
     List<TicketEntity> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
 
+    long countByStatus(TicketStatus status);
+
     Optional<TicketEntity> findByIdAndCustomerId(Long id, Long customerId);
 
     // loads customer and agent in the same query (faster inbox)

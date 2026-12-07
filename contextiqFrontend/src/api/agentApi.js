@@ -17,3 +17,9 @@ export const getAgentReplies = (id) =>
 
 export const addAgentReply = (id, body) =>
   api.post(`/api/agent/tickets/${id}/replies`, { body }).then((r) => r.data);
+
+export const analyzeTicket = (id) =>
+  api.post(`/api/agent/tickets/${id}/analyze`).then((r) => r.data);
+
+export const getTicketCounts = () =>
+  api.get("/api/agent/ticket-counts").then((r) => r.data);
