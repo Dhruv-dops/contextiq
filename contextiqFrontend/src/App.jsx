@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AgentRoute from "./components/AgentRoute";
+import AdminRoute from "./components/AdminRoute";
 import { useAuth } from "./context/AuthContext";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
@@ -8,6 +9,7 @@ import TicketsPage from "./pages/TicketsPage";
 import TicketDetailPage from "./pages/TicketDetailPage";
 import AgentInboxPage from "./pages/AgentInboxPage";
 import AgentTicketPage from "./pages/AgentTicketPage";
+import KnowledgePage from "./pages/KnowledgePage";
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -34,6 +36,11 @@ export default function App() {
       <Route
         path="/agent/tickets/:id"
         element={<ProtectedRoute><AgentRoute><AgentTicketPage /></AgentRoute></ProtectedRoute>}
+      />
+
+      <Route
+        path="/admin/knowledge"
+        element={<ProtectedRoute><AdminRoute><KnowledgePage /></AdminRoute></ProtectedRoute>}
       />
     </Routes>
   );

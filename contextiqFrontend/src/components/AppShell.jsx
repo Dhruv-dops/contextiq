@@ -12,6 +12,13 @@ function Logo() {
   );
 }
 
+const linkCls = ({ isActive }) =>
+  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+    isActive
+      ? "bg-white/15 text-white"
+      : "text-white/70 hover:bg-white/10 hover:text-white"
+  }`;
+
 export default function AppShell({ children }) {
   const { user, logout } = useAuth();
   const initial = user?.email?.[0]?.toUpperCase() || "?";
@@ -27,17 +34,17 @@ export default function AppShell({ children }) {
         <nav className="flex-1 space-y-1 px-3">
           <NavLink
             to={user?.role === "CUSTOMER" ? "/tickets" : "/agent/tickets"}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                isActive
-                  ? "bg-white/15 text-white"
-                  : "text-white/70 hover:bg-white/10 hover:text-white"
-              }`
-            }
+            className={linkCls}
           >
             <span>🎫</span>{" "}
             {user?.role === "CUSTOMER" ? "My tickets" : "Inbox"}
           </NavLink>
+
+          {user?.role === "ADMIN" && (
+            <NavLink to="/admin/knowledge" className={linkCls}>
+              <span>📚</span> Knowledge
+            </NavLink>
+          )}
         </nav>
 
         <div className="border-t border-white/10 p-4">
