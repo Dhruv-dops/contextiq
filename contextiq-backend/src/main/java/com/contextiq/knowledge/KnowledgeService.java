@@ -2,8 +2,10 @@ package com.contextiq.knowledge;
 
 import com.contextiq.knowledge.dto.KnowledgeChunkResponse;
 import com.contextiq.knowledge.dto.KnowledgeDocumentResponse;
+import com.contextiq.knowledge.dto.KnowledgeUploadedEvent;
 import com.contextiq.user.UserEntity;
 import com.contextiq.user.UserRepo;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +22,18 @@ public class KnowledgeService {
     private final KnowledgeChunkRepository chunkRepository;
     private final DocumentTextExtractor extractor;
     private final UserRepo userRepo;
+    private final ApplicationEventPublisher eventPublisher;
 
     public KnowledgeService(KnowledgeDocumentRepository documentRepository,
                             KnowledgeChunkRepository chunkRepository,
                             DocumentTextExtractor extractor,
-                            UserRepo userRepo) {
+                            UserRepo userRepo,
+                            ApplicationEventPublisher eventPublisher) {
         this.documentRepository = documentRepository;
         this.chunkRepository = chunkRepository;
         this.extractor = extractor;
         this.userRepo = userRepo;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -66,6 +71,9 @@ public class KnowledgeService {
             chunks.add(new KnowledgeChunkEntity(doc.getId(), i, pieces.get(i)));
         }
         chunkRepository.saveAll(chunks);
+
+        // After the commit, the listener embeds the new chunks in the background.
+        eventPublisher.publishEvent(new KnowledgeUploadedEvent(doc.getId()));
 
         return KnowledgeDocumentResponse.from(doc);
     }
