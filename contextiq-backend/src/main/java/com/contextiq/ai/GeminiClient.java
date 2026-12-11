@@ -16,7 +16,7 @@ public class GeminiClient {
 
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
-    private static final int MAX_TRIES = 3;
+    private static final int MAX_TRIES = 5;
 
     private final RestClient restClient;
     private final String apiKey;
