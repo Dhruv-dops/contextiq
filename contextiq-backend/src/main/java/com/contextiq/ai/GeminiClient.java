@@ -8,12 +8,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Component
 public class GeminiClient {
-
 
     private static final Logger log = LoggerFactory.getLogger(GeminiClient.class);
     private static final int MAX_TRIES = 5;
@@ -30,12 +30,16 @@ public class GeminiClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
     }
 
-    // Sends a prompt, forces a JSON answer that follows "schema", returns the JSON text.
-    // Tries again if Gemini is busy (503) or we are too fast (429).
+    // Old way: one prompt only (no system prompt).
     public String generateJson(String prompt, Map<String, Object> schema) {
+        return generateJson(null, prompt, schema);
+    }
+
+    // New way: rules go in systemPrompt, customer data goes in userPrompt.
+    public String generateJson(String systemPrompt, String userPrompt, Map<String, Object> schema) {
         for (int attempt = 1; attempt <= MAX_TRIES; attempt++) {
             try {
-                return callGemini(prompt, schema);
+                return callGemini(systemPrompt, userPrompt, schema);
             } catch (RestClientResponseException e) {
                 int status = e.getStatusCode().value();
                 boolean canRetry = (status == 503 || status == 429 || status == 500);
@@ -45,7 +49,7 @@ public class GeminiClient {
                 log.warn("Gemini returned {} (try {} of {}). Waiting before retry...",
                         status, attempt, MAX_TRIES);
                 try {
-                    Thread.sleep(attempt * 3000L); // 3 seconds, then 6 seconds
+                    Thread.sleep(attempt * 3000L);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException("Interrupted while waiting", ie);
@@ -56,12 +60,16 @@ public class GeminiClient {
     }
 
     @SuppressWarnings("unchecked")
-    private String callGemini(String prompt, Map<String, Object> schema) {
-        Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of(
-                        "responseMimeType", "application/json",
-                        "responseSchema", schema));
+    private String callGemini(String systemPrompt, String userPrompt, Map<String, Object> schema) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("contents", List.of(Map.of("role", "user",
+                "parts", List.of(Map.of("text", userPrompt)))));
+        body.put("generationConfig", Map.of(
+                "responseMimeType", "application/json",
+                "responseSchema", schema));
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", systemPrompt))));
+        }
 
         Map<String, Object> response = restClient.post()
                 .uri("/models/{model}:generateContent", model)

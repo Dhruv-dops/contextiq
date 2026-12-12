@@ -66,7 +66,7 @@ public class TicketAnalysisService {
 
                     Subject: %s
                     Description: %s
-                    """.formatted(priorities, ticket.getSubject(), description);
+                    """.formatted(priorities, PromptGuard.sanitize(ticket.getSubject()), PromptGuard.sanitize(description));
 
             String json = geminiClient.generateJson(prompt, schema(priorities));
             TicketAnalysis result = MAPPER.readValue(json, TicketAnalysis.class);

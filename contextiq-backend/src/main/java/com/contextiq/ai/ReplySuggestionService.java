@@ -19,9 +19,9 @@ public class ReplySuggestionService {
     private static final Logger log = LoggerFactory.getLogger(ReplySuggestionService.class);
 
     /** Below this score we say "I don't know" without asking Gemini. */
-     static final double MIN_SCORE = 0.58;
+    static final double MIN_SCORE = 0.58;
     /** At or above this score (and Gemini agrees) confidence is HIGH. */
-     static final double HIGH_SCORE = 0.65;
+    static final double HIGH_SCORE = 0.65;
     private static final int CHUNK_LIMIT = 3;
 
     private static final String SYSTEM_PROMPT = """
@@ -79,7 +79,7 @@ public class ReplySuggestionService {
         double topScore = chunks.isEmpty() ? 0.0 : chunks.get(0).score();
 
         // 2. Similar resolved tickets (Day 14)
-        List<SimilarTicket> similar = similarityService.findSimilarResolved(ticketId, 2, 0.65);
+        List<SimilarTicket> similar = similarityService.findSimilarResolved(ticketId, 2, 0.80);
 
         // 3. No good policy -> "I don't know"
         if (topScore < MIN_SCORE) {
@@ -88,11 +88,11 @@ public class ReplySuggestionService {
                     List.of(), similar);
         }
 
-        // 4. Ask Gemini (rules + data in one prompt)
+        // 4. Ask Gemini (rules in system prompt, data in user prompt)
         String userPrompt = buildUserPrompt(ticketText, chunks, similar);
         JsonNode json;
         try {
-            String answer = geminiClient.generateJson(SYSTEM_PROMPT + "\n" + userPrompt, REPLY_SCHEMA);
+            String answer = geminiClient.generateJson(SYSTEM_PROMPT, userPrompt, REPLY_SCHEMA);
             json = mapper.readTree(clean(answer));
         } catch (Exception e) {
             log.warn("Suggestion failed for ticket {}: {}", ticketId, e.getMessage());
@@ -126,7 +126,7 @@ public class ReplySuggestionService {
                 "Draft only. The agent must check it before sending.", used, similar);
     }
 
-     List<SuggestedReply.Citation> findChunks(String ticketText) {
+    List<SuggestedReply.Citation> findChunks(String ticketText) {
         String text = ticketText.length() > 8000 ? ticketText.substring(0, 8000) : ticketText;
         String vector = EmbeddingClient.toVectorLiteral(embeddingClient.embedQuery(text));
         return jdbc.query("""
@@ -147,9 +147,9 @@ public class ReplySuggestionService {
                 vector, vector, CHUNK_LIMIT);
     }
 
-     String buildUserPrompt(String ticketText,
-                                   List<SuggestedReply.Citation> chunks,
-                                   List<SimilarTicket> similar) {
+    String buildUserPrompt(String ticketText,
+                           List<SuggestedReply.Citation> chunks,
+                           List<SimilarTicket> similar) {
         StringBuilder sb = new StringBuilder();
         sb.append("POLICY SNIPPETS:\n");
         for (int i = 0; i < chunks.size(); i++) {
@@ -166,7 +166,7 @@ public class ReplySuggestionService {
             }
             sb.append("\n");
         }
-        sb.append("<ticket>\n").append(ticketText).append("\n</ticket>\n");
+        sb.append("<ticket>\n").append(PromptGuard.sanitize(ticketText)).append("\n</ticket>\n");
         return sb.toString();
     }
 

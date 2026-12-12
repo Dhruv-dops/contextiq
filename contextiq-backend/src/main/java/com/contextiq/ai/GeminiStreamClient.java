@@ -10,6 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -30,11 +31,20 @@ public class GeminiStreamClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
     }
 
-    /** Sends the prompt and calls onToken for every piece of text Gemini streams back. */
+    /** Old way: one prompt only. */
     public void streamText(String prompt, Consumer<String> onToken) {
-        Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of("temperature", 0.3));
+        streamText(null, prompt, onToken);
+    }
+
+    /** Rules in systemPrompt, customer data in userPrompt. Calls onToken for each piece of text. */
+    public void streamText(String systemPrompt, String userPrompt, Consumer<String> onToken) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("contents", List.of(Map.of("role", "user",
+                "parts", List.of(Map.of("text", userPrompt)))));
+        body.put("generationConfig", Map.of("temperature", 0.3));
+        if (systemPrompt != null && !systemPrompt.isBlank()) {
+            body.put("systemInstruction", Map.of("parts", List.of(Map.of("text", systemPrompt))));
+        }
 
         restClient.post()
                 .uri("/models/{model}:streamGenerateContent?alt=sse", model)
