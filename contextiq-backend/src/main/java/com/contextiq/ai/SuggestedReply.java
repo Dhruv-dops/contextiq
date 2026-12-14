@@ -8,8 +8,7 @@ public record SuggestedReply(
         String confidence,
         double topScore,
         String note,
-        List<Citation> citations,
-        List<SimilarTicket> similarTickets
+        List<Citation> citations
 ) {
 
     public record Citation(

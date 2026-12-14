@@ -12,6 +12,7 @@ import AppShell from "../components/AppShell";
 import StatusBadge from "../components/StatusBadge";
 import PriorityBadge from "../components/PriorityBadge";
 import AiAnalysisCard from "../components/AiAnalysisCard";
+import AiPanel from "../components/AiPanel";
 
 export default function AgentTicketPage() {
   const { id } = useParams();
@@ -174,7 +175,7 @@ export default function AgentTicketPage() {
               <form onSubmit={handleSend} className="mt-5 border-t border-slate-100 pt-5">
                 <textarea
                   className="w-full resize-none rounded-xl border border-slate-300 px-4 py-2.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
-                  rows={3}
+                  rows={5}
                   placeholder="Write a reply to the customer..."
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -197,6 +198,8 @@ export default function AgentTicketPage() {
             analyzing={analyzing}
             error={aiError}
           />
+
+          <AiPanel ticketId={id} onUseText={setBody} />
 
           <aside className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-4 font-[Bricolage_Grotesque] text-lg font-semibold text-ink">

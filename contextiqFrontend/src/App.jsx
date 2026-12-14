@@ -10,6 +10,7 @@ import TicketDetailPage from "./pages/TicketDetailPage";
 import AgentInboxPage from "./pages/AgentInboxPage";
 import AgentTicketPage from "./pages/AgentTicketPage";
 import KnowledgePage from "./pages/KnowledgePage";
+import KnowledgeSearchPage from "./pages/KnowledgeSearchPage";
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -41,6 +42,10 @@ export default function App() {
       <Route
         path="/admin/knowledge"
         element={<ProtectedRoute><AdminRoute><KnowledgePage /></AdminRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/knowledge/search"
+        element={<ProtectedRoute><AdminRoute><KnowledgeSearchPage /></AdminRoute></ProtectedRoute>}
       />
     </Routes>
   );

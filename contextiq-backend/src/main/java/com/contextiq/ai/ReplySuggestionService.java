@@ -27,7 +27,7 @@ public class ReplySuggestionService {
     private static final String SYSTEM_PROMPT = """
             You are a support assistant. You write a DRAFT reply that a human agent will review.
             Rules:
-            1. Use ONLY the POLICY SNIPPETS (and the SIMILAR RESOLVED TICKETS for style and ideas).
+            1. Use ONLY the POLICY SNIPPETS.
                Never invent policies, numbers, deadlines or promises.
             2. Try to help the customer with the POLICY SNIPPETS. Answer with exactly the single word
                NO_ANSWER only if the snippets have nothing at all about the customer's problem.
@@ -51,17 +51,14 @@ public class ReplySuggestionService {
     private final JdbcTemplate jdbc;
     private final EmbeddingClient embeddingClient;
     private final GeminiClient geminiClient;
-    private final TicketSimilarityService similarityService;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     public ReplySuggestionService(JdbcTemplate jdbc,
                                   EmbeddingClient embeddingClient,
-                                  GeminiClient geminiClient,
-                                  TicketSimilarityService similarityService) {
+                                  GeminiClient geminiClient) {
         this.jdbc = jdbc;
         this.embeddingClient = embeddingClient;
         this.geminiClient = geminiClient;
-        this.similarityService = similarityService;
     }
 
     public SuggestedReply suggest(Long ticketId) {
@@ -78,18 +75,15 @@ public class ReplySuggestionService {
         List<SuggestedReply.Citation> chunks = findChunks(ticketText);
         double topScore = chunks.isEmpty() ? 0.0 : chunks.get(0).score();
 
-        // 2. Similar resolved tickets (Day 14)
-        List<SimilarTicket> similar = similarityService.findSimilarResolved(ticketId, 2, 0.80);
-
-        // 3. No good policy -> "I don't know"
+        // 2. No good policy -> "I don't know"
         if (topScore < MIN_SCORE) {
             return new SuggestedReply(false, null, "NONE", topScore,
                     "I don't know. No company policy matches this ticket well enough.",
-                    List.of(), similar);
+                    List.of());
         }
 
-        // 4. Ask Gemini (rules in system prompt, data in user prompt)
-        String userPrompt = buildUserPrompt(ticketText, chunks, similar);
+        // 3. Ask Gemini (rules in system prompt, data in user prompt)
+        String userPrompt = buildUserPrompt(ticketText, chunks);
         JsonNode json;
         try {
             String answer = geminiClient.generateJson(SYSTEM_PROMPT, userPrompt, REPLY_SCHEMA);
@@ -106,10 +100,10 @@ public class ReplySuggestionService {
         if (!answerable || reply.isEmpty()) {
             return new SuggestedReply(false, null, "NONE", topScore,
                     "I don't know. The policy does not cover this question.",
-                    List.of(), similar);
+                    List.of());
         }
 
-        // 5. Citations (only valid snippet numbers)
+        // 4. Citations (only valid snippet numbers)
         List<SuggestedReply.Citation> used = new ArrayList<>();
         for (JsonNode n : json.path("citations")) {
             int idx = n.asInt(0);
@@ -123,7 +117,7 @@ public class ReplySuggestionService {
 
         String confidence = topScore >= HIGH_SCORE ? "HIGH" : "MEDIUM";
         return new SuggestedReply(true, reply, confidence, topScore,
-                "Draft only. The agent must check it before sending.", used, similar);
+                "Draft only. The agent must check it before sending.", used);
     }
 
     List<SuggestedReply.Citation> findChunks(String ticketText) {
@@ -147,24 +141,12 @@ public class ReplySuggestionService {
                 vector, vector, CHUNK_LIMIT);
     }
 
-    String buildUserPrompt(String ticketText,
-                           List<SuggestedReply.Citation> chunks,
-                           List<SimilarTicket> similar) {
+    String buildUserPrompt(String ticketText, List<SuggestedReply.Citation> chunks) {
         StringBuilder sb = new StringBuilder();
         sb.append("POLICY SNIPPETS:\n");
         for (int i = 0; i < chunks.size(); i++) {
             sb.append("[").append(i + 1).append("] (").append(chunks.get(i).documentTitle()).append(")\n")
                     .append(chunks.get(i).content()).append("\n\n");
-        }
-        if (!similar.isEmpty()) {
-            sb.append("SIMILAR RESOLVED TICKETS:\n");
-            for (SimilarTicket t : similar) {
-                sb.append("- Ticket: ").append(t.subject()).append("\n");
-                for (String r : t.replies()) {
-                    sb.append("  Agent reply: ").append(r).append("\n");
-                }
-            }
-            sb.append("\n");
         }
         sb.append("<ticket>\n").append(PromptGuard.sanitize(ticketText)).append("\n</ticket>\n");
         return sb.toString();

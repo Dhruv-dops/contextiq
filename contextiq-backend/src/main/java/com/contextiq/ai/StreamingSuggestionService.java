@@ -22,7 +22,7 @@ public class StreamingSuggestionService {
     private static final String RULES = """
             You are a support assistant. You write a DRAFT reply that a human agent will review.
             Rules:
-            1. Use ONLY the POLICY SNIPPETS (and the SIMILAR RESOLVED TICKETS for style and ideas).
+            1. Use ONLY the POLICY SNIPPETS.
                Never invent policies, numbers, deadlines or promises.
             2. Try to help the customer with the POLICY SNIPPETS. Answer with exactly the single word
                NO_ANSWER only if the snippets have nothing at all about the customer's problem.
@@ -36,16 +36,13 @@ public class StreamingSuggestionService {
 
     private final JdbcTemplate jdbc;
     private final ReplySuggestionService suggestionService;
-    private final TicketSimilarityService similarityService;
     private final GeminiStreamClient streamClient;
 
     public StreamingSuggestionService(JdbcTemplate jdbc,
                                       ReplySuggestionService suggestionService,
-                                      TicketSimilarityService similarityService,
                                       GeminiStreamClient streamClient) {
         this.jdbc = jdbc;
         this.suggestionService = suggestionService;
-        this.similarityService = similarityService;
         this.streamClient = streamClient;
     }
 
@@ -61,7 +58,6 @@ public class StreamingSuggestionService {
 
         List<SuggestedReply.Citation> chunks = suggestionService.findChunks(ticketText);
         double topScore = chunks.isEmpty() ? 0.0 : chunks.get(0).score();
-        List<SimilarTicket> similar = similarityService.findSimilarResolved(ticketId, 2, 0.65);
 
         boolean enough = topScore >= ReplySuggestionService.MIN_SCORE;
         String confidence = !enough ? "NONE"
@@ -72,7 +68,6 @@ public class StreamingSuggestionService {
         meta.put("confidence", confidence);
         meta.put("topScore", topScore);
         meta.put("citations", enough ? chunks : List.of());
-        meta.put("similarTickets", similar);
         out.send("meta", meta);
 
         if (!enough) {
@@ -81,14 +76,14 @@ public class StreamingSuggestionService {
             return;
         }
 
-        String prompt = RULES + "\n" + suggestionService.buildUserPrompt(ticketText, chunks, similar);
+        String prompt = suggestionService.buildUserPrompt(ticketText, chunks);
 
         StringBuilder head = new StringBuilder();
         boolean[] decided = {false};
         boolean[] noAnswer = {false};
 
         try {
-            streamClient.streamText(prompt, token -> {
+            streamClient.streamText(RULES, prompt, token -> {
                 try {
                     if (noAnswer[0]) {
                         return;

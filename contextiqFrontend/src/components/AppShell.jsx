@@ -41,9 +41,14 @@ export default function AppShell({ children }) {
           </NavLink>
 
           {user?.role === "ADMIN" && (
-            <NavLink to="/admin/knowledge" className={linkCls}>
-              <span>📚</span> Knowledge
-            </NavLink>
+            <>
+              <NavLink to="/admin/knowledge" end className={linkCls}>
+                <span>📚</span> Knowledge
+              </NavLink>
+              <NavLink to="/admin/knowledge/search" className={linkCls}>
+                <span>🔎</span> Knowledge search
+              </NavLink>
+            </>
           )}
         </nav>
 
