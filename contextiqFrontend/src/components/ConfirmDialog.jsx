@@ -6,6 +6,9 @@ export default function ConfirmDialog({
   message,
   confirmText = "Delete",
   busy = false,
+  danger = true,
+  icon = "🗑️",
+  busyText = "Deleting...",
   onConfirm,
   onCancel,
 }) {
@@ -30,8 +33,12 @@ export default function ConfirmDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-4">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-red-100 text-xl">
-            🗑️
+          <span
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl ${
+              danger ? "bg-red-100" : "bg-sky-100"
+            }`}
+          >
+            {icon}
           </span>
           <div>
             <h3 className="font-[Bricolage_Grotesque] text-lg font-semibold text-ink">
@@ -52,9 +59,11 @@ export default function ConfirmDialog({
           <button
             onClick={onConfirm}
             disabled={busy}
-            className="rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+            className={`rounded-xl px-4 py-2 text-sm font-medium text-white disabled:opacity-60 ${
+              danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:opacity-90"
+            }`}
           >
-            {busy ? "Deleting..." : confirmText}
+            {busy ? busyText : confirmText}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AppShell from "../components/AppShell";
 import { useAuth } from "../context/AuthContext";
 import { getUsers, changeRole, setUserEnabled } from "../api/adminApi";
+import ConfirmDialog from "../components/ConfirmDialog";
 
 const ROLES = ["CUSTOMER", "AGENT", "ADMIN"];
 
@@ -11,6 +12,9 @@ export default function AdminUsersPage() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [pending, setPending] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   function load() {
     getUsers({ q, page, size: 10 })
@@ -23,26 +27,51 @@ export default function AdminUsersPage() {
 
   useEffect(load, [q, page]);
 
-  async function run(action) {
-    try {
-      await action();
-      load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Action failed.");
-    }
-  }
+  // green message disappears after 4 seconds
+  useEffect(() => {
+    if (!success) return;
+    const t = setTimeout(() => setSuccess(""), 4000);
+    return () => clearTimeout(t);
+  }, [success]);
 
   function onRole(u, role) {
     if (role === u.role) return;
-    if (window.confirm(`Change ${u.email} to ${role}?`)) {
-      run(() => changeRole(u.id, role));
-    }
+    setPending({
+      title: "Change role",
+      message: `Do you want to change ${u.email} from ${u.role} to ${role}?`,
+      confirmText: "Change role",
+      danger: false,
+      run: () => changeRole(u.id, role),
+      done: `${u.email} is now ${role}.`,
+    });
   }
 
   function onToggle(u) {
-    const word = u.enabled ? "disable" : "enable";
-    if (window.confirm(`Do you want to ${word} ${u.email}?`)) {
-      run(() => setUserEnabled(u.id, !u.enabled));
+    setPending({
+      title: u.enabled ? "Disable user" : "Enable user",
+      message: u.enabled
+        ? `${u.email} will not be able to log in any more. Do you want to continue?`
+        : `${u.email} will be able to log in again. Do you want to continue?`,
+      confirmText: u.enabled ? "Disable" : "Enable",
+      danger: u.enabled,
+      run: () => setUserEnabled(u.id, !u.enabled),
+      done: u.enabled ? `${u.email} was disabled.` : `${u.email} was enabled.`,
+    });
+  }
+
+  async function confirm() {
+    setBusy(true);
+    try {
+      await pending.run();
+      setSuccess(pending.done);
+      setError("");
+      load();
+    } catch (err) {
+      setSuccess("");
+      setError(err.response?.data?.message || "Action failed.");
+    } finally {
+      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -61,7 +90,16 @@ export default function AdminUsersPage() {
         />
       </div>
 
-      {error && <p className="mb-4 text-red-600">{error}</p>}
+      {success && (
+        <p className="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
+          {success}
+        </p>
+      )}
+      {error && (
+        <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
@@ -143,6 +181,19 @@ export default function AdminUsersPage() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!pending}
+        title={pending?.title}
+        message={pending?.message}
+        confirmText={pending?.confirmText}
+        danger={pending?.danger}
+        icon={pending?.danger ? "⚠️" : "🔁"}
+        busy={busy}
+        busyText="Please wait..."
+        onConfirm={confirm}
+        onCancel={() => !busy && setPending(null)}
+      />
     </AppShell>
   );
 }
