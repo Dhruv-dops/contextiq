@@ -32,6 +32,12 @@ export default function AppShell({ children }) {
         </div>
 
         <nav className="flex-1 space-y-1 px-3">
+          {user?.role === "ADMIN" && (
+            <NavLink to="/admin/dashboard" className={linkCls}>
+              <span>📊</span> Dashboard
+            </NavLink>
+          )}
+
           <NavLink
             to={user?.role === "CUSTOMER" ? "/tickets" : "/agent/tickets"}
             className={linkCls}
@@ -47,6 +53,12 @@ export default function AppShell({ children }) {
               </NavLink>
               <NavLink to="/admin/knowledge/search" className={linkCls}>
                 <span>🔎</span> Knowledge search
+              </NavLink>
+              <NavLink to="/admin/users" className={linkCls}>
+                <span>👥</span> Users
+              </NavLink>
+              <NavLink to="/admin/audit" className={linkCls}>
+                <span>🧾</span> Audit log
               </NavLink>
             </>
           )}

@@ -11,12 +11,19 @@ import AgentInboxPage from "./pages/AgentInboxPage";
 import AgentTicketPage from "./pages/AgentTicketPage";
 import KnowledgePage from "./pages/KnowledgePage";
 import KnowledgeSearchPage from "./pages/KnowledgeSearchPage";
+import AdminDashboardPage from "./pages/AdminDashboardPage";
+import AdminUsersPage from "./pages/AdminUsersPage";
+import AdminAuditPage from "./pages/AdminAuditPage";
 
 function HomeRedirect() {
   const { user } = useAuth();
-  return (
-    <Navigate to={user?.role === "CUSTOMER" ? "/tickets" : "/agent/tickets"} replace />
-  );
+  const target =
+    user?.role === "CUSTOMER"
+      ? "/tickets"
+      : user?.role === "ADMIN"
+      ? "/admin/dashboard"
+      : "/agent/tickets";
+  return <Navigate to={target} replace />;
 }
 
 export default function App() {
@@ -39,6 +46,18 @@ export default function App() {
         element={<ProtectedRoute><AgentRoute><AgentTicketPage /></AgentRoute></ProtectedRoute>}
       />
 
+      <Route
+        path="/admin/dashboard"
+        element={<ProtectedRoute><AdminRoute><AdminDashboardPage /></AdminRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/users"
+        element={<ProtectedRoute><AdminRoute><AdminUsersPage /></AdminRoute></ProtectedRoute>}
+      />
+      <Route
+        path="/admin/audit"
+        element={<ProtectedRoute><AdminRoute><AdminAuditPage /></AdminRoute></ProtectedRoute>}
+      />
       <Route
         path="/admin/knowledge"
         element={<ProtectedRoute><AdminRoute><KnowledgePage /></AdminRoute></ProtectedRoute>}

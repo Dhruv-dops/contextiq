@@ -1,10 +1,12 @@
 package com.contextiq.ticket;
 
+import com.contextiq.audit.AuditService;
 import com.contextiq.common.PageResponse;
 import com.contextiq.ticket.dto.AgentTicketResponse;
 import com.contextiq.user.Role;
 import com.contextiq.user.UserEntity;
 import com.contextiq.user.UserRepo;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -19,10 +21,13 @@ public class AgentTicketService {
 
     private final TicketRepository ticketRepository;
     private final UserRepo userRepo;
+    private final AuditService audit;
 
-    public AgentTicketService(TicketRepository ticketRepository, UserRepo userRepo) {
+    public AgentTicketService(TicketRepository ticketRepository, UserRepo userRepo,
+                              AuditService audit) {
         this.ticketRepository = ticketRepository;
         this.userRepo = userRepo;
+        this.audit = audit;
     }
 
     @Transactional(readOnly = true)
@@ -66,6 +71,7 @@ public class AgentTicketService {
     }
 
     @Transactional
+    @CacheEvict(value = {"ticketCounts", "dashboardStats"}, allEntries = true)
     public AgentTicketResponse assignToMe(String email, Long id) {
         UserEntity me = findUser(email);
         TicketEntity ticket = findTicket(id);
@@ -79,10 +85,13 @@ public class AgentTicketService {
         if (ticket.getStatus() == TicketStatus.OPEN) {
             ticket.setStatus(TicketStatus.IN_PROGRESS);
         }
-        return AgentTicketResponse.from(ticketRepository.save(ticket));
+        AgentTicketResponse response = AgentTicketResponse.from(ticketRepository.save(ticket));
+        audit.log(email, "TICKET_ASSIGNED", "TICKET", String.valueOf(id), "Assigned to " + email);
+        return response;
     }
 
     @Transactional
+    @CacheEvict(value = {"ticketCounts", "dashboardStats"}, allEntries = true)
     public AgentTicketResponse updateStatus(String email, Long id, TicketStatus newStatus) {
         UserEntity me = findUser(email);
         TicketEntity ticket = findTicket(id);
@@ -95,8 +104,12 @@ public class AgentTicketService {
             throw new AccessDeniedException("Only the assigned agent can change the status");
         }
 
+        TicketStatus old = ticket.getStatus();
         ticket.setStatus(newStatus);
-        return AgentTicketResponse.from(ticketRepository.save(ticket));
+        AgentTicketResponse response = AgentTicketResponse.from(ticketRepository.save(ticket));
+        audit.log(email, "TICKET_STATUS_CHANGED", "TICKET", String.valueOf(id),
+                old + " -> " + newStatus);
+        return response;
     }
 
     private TicketEntity findTicket(Long id) {

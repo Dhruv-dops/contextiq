@@ -16,6 +16,12 @@ public interface TicketRepository extends JpaRepository<TicketEntity,Long> , Jpa
 
     long countByStatus(TicketStatus status);
 
+    long countByUrgentTrue();
+
+    long countByAiAnalyzedTrue();
+
+    long countByStatusAndAssignedAgentIsNull(TicketStatus status);
+
     Optional<TicketEntity> findByIdAndCustomerId(Long id, Long customerId);
 
     // loads customer and agent in the same query (faster inbox)

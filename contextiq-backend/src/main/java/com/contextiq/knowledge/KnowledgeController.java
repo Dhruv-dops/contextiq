@@ -1,5 +1,6 @@
 package com.contextiq.knowledge;
 
+import com.contextiq.audit.AuditService;
 import com.contextiq.knowledge.dto.KnowledgeChunkResponse;
 import com.contextiq.knowledge.dto.KnowledgeDocumentResponse;
 import org.springframework.http.HttpStatus;
@@ -15,9 +16,11 @@ import java.util.List;
 public class KnowledgeController {
 
     private final KnowledgeService knowledgeService;
+    private final AuditService audit;
 
-    public KnowledgeController(KnowledgeService knowledgeService) {
+    public KnowledgeController(KnowledgeService knowledgeService, AuditService audit) {
         this.knowledgeService = knowledgeService;
+        this.audit = audit;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -25,7 +28,10 @@ public class KnowledgeController {
     public KnowledgeDocumentResponse upload(@RequestParam("file") MultipartFile file,
                                             @RequestParam(value = "title", required = false) String title,
                                             Principal principal) {
-        return knowledgeService.upload(principal.getName(), title, file);
+        KnowledgeDocumentResponse response = knowledgeService.upload(principal.getName(), title, file);
+        audit.log(principal.getName(), "KNOWLEDGE_UPLOADED", "KNOWLEDGE", null,
+                file.getOriginalFilename());
+        return response;
     }
 
     @GetMapping
@@ -40,7 +46,8 @@ public class KnowledgeController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
+    public void delete(@PathVariable Long id, Principal principal) {
         knowledgeService.delete(id);
+        audit.log(principal.getName(), "KNOWLEDGE_DELETED", "KNOWLEDGE", String.valueOf(id), null);
     }
 }

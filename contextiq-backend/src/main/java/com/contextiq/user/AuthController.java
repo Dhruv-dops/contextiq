@@ -1,5 +1,6 @@
 package com.contextiq.user;
 
+import com.contextiq.audit.AuditService;
 import com.contextiq.user.dto.LoginRequest;
 import com.contextiq.user.dto.RegisterRequest;
 import com.contextiq.user.dto.UserResponse;
@@ -10,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -25,12 +27,15 @@ public class AuthController {
 
     private final UserService userService;
     private final AuthenticationManager authenticationManager;
+    private final AuditService audit;
     private final SecurityContextRepository securityContextRepository =
             new HttpSessionSecurityContextRepository();
 
-    public AuthController(UserService userService, AuthenticationManager authenticationManager) {
+    public AuthController(UserService userService, AuthenticationManager authenticationManager,
+                          AuditService audit) {
         this.userService = userService;
         this.authenticationManager = authenticationManager;
+        this.audit = audit;
     }
 
     @PostMapping("/register")
@@ -45,8 +50,14 @@ public class AuthController {
                               HttpServletResponse response) {
         String email = body.email().trim().toLowerCase();
 
-        Authentication auth = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(email, body.password()));
+        Authentication auth;
+        try {
+            auth = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(email, body.password()));
+        } catch (AuthenticationException ex) {
+            audit.log(email, "LOGIN_FAILED", "USER", null, ex.getClass().getSimpleName());
+            throw ex;
+        }
 
         // new session id after login (protects against session fixation)
         if (request.getSession(false) != null) {
@@ -58,6 +69,7 @@ public class AuthController {
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
 
+        audit.log(email, "LOGIN", "USER", null, null);
         return userService.getByEmail(email);
     }
 
