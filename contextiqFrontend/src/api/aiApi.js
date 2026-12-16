@@ -10,5 +10,6 @@ export async function searchKnowledge(query, limit = 5) {
 
 // URL for the live stream (opened with EventSource)
 export function streamUrl(id) {
-  return `http://localhost:8080/api/agent/tickets/${id}/suggest-reply/stream`;
+  const base = import.meta.env.DEV ? "http://localhost:8080" : "";
+  return `${base}/api/agent/tickets/${id}/suggest-reply/stream`;
 }
